@@ -1,0 +1,11 @@
+# Google Sheets sync uses the bundled Apps Script Web App and Python stdlib.
+# No Google Cloud, OAuth client, or Google Python SDK is required.
+
+# Optional: Groq AI review
+# groq
+
+# Optional: Tavily search context
+# tavily-python
+
+# Optional: SSL certs
+# certifi

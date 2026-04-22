@@ -1,0 +1,1382 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Asteron · Live Triage Viewer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ─── Design tokens ──────────────────────────────────── */
+    :root {
+      --bg:          #f2f7fc;
+      --ink:         #152438;
+      --ink-2:       #2d4a63;
+      --muted:       #5a7a94;
+      --line:        #cfe0f0;
+      --line-2:      #e4eff9;
+      --surface:     #ffffff;
+      --surface-2:   #eef6ff;
+      --surface-3:   #f7fbff;
+
+      --blue:        #0b66b2;
+      --blue-deep:   #074b86;
+      --blue-mid:    #1570c1;
+      --blue-soft:   #dceeff;
+      --blue-ghost:  #f0f8ff;
+
+      --green:       #0f7c45;
+      --green-soft:  #d4f2e5;
+      --red:         #b42318;
+      --red-soft:    #fee4df;
+      --amber:       #92620a;
+      --amber-soft:  #fff1cc;
+
+      --shadow-xs:   0 1px 3px rgba(11,102,178,.07), 0 1px 2px rgba(11,102,178,.05);
+      --shadow-sm:   0 4px 12px rgba(11,102,178,.10), 0 1px 4px rgba(11,102,178,.06);
+      --shadow-md:   0 8px 24px rgba(11,102,178,.12), 0 2px 8px rgba(11,102,178,.07);
+
+      --radius-sm:   6px;
+      --radius:      10px;
+      --radius-lg:   14px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0; padding: 0; height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ─── Top bar ──────────────────────────────────────── */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--surface);
+      border-bottom: 1.5px solid var(--line);
+      box-shadow: var(--shadow-xs);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      height: 56px;
+    }
+
+    .topbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      flex-shrink: 0;
+    }
+
+    .brand-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--blue);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .topbar-sep { color: var(--line); font-weight: 400; font-size: 1.1rem; }
+
+    .topbar-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+
+    .topbar-live {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--green);
+      background: var(--green-soft);
+      padding: 3px 10px;
+      border-radius: 20px;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse-dot 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: 0.55; transform: scale(0.85); }
+    }
+
+    .topbar-spacer { flex: 1; }
+
+    .topbar-meta {
+      font-size: 0.76rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .btn-icon {
+      background: none;
+      border: 1.5px solid var(--line);
+      border-radius: var(--radius-sm);
+      color: var(--ink-2);
+      cursor: pointer;
+      padding: 5px 12px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 120ms ease, border-color 120ms ease;
+      white-space: nowrap;
+    }
+    .btn-icon:hover { background: var(--blue-ghost); border-color: var(--blue); color: var(--blue); }
+    .btn-icon.spinning svg { animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .btn-back {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 5px 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      border-radius: var(--radius-sm);
+      transition: background 120ms, color 120ms;
+      text-decoration: none;
+    }
+    .btn-back:hover { background: var(--surface-2); color: var(--ink); text-decoration: none; }
+
+    /* ─── Stats bar ────────────────────────────────────── */
+    .statsbar {
+      background: var(--surface);
+      border-bottom: 1.5px solid var(--line-2);
+      padding: 14px 24px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface-3);
+      border: 1.5px solid var(--line-2);
+      border-radius: var(--radius);
+      padding: 10px 16px;
+      min-width: 130px;
+      flex: 1;
+      transition: box-shadow 120ms;
+    }
+    .stat-pill:hover { box-shadow: var(--shadow-xs); }
+
+    .stat-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .stat-icon.blue  { background: var(--blue-soft); color: var(--blue); }
+    .stat-icon.green { background: var(--green-soft); color: var(--green); }
+    .stat-icon.red   { background: var(--red-soft); color: var(--red); }
+    .stat-icon.amber { background: var(--amber-soft); color: var(--amber); }
+
+    .stat-body { min-width: 0; }
+    .stat-value {
+      font-size: 1.35rem;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+    }
+    .stat-label {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-top: 2px;
+    }
+
+    /* ─── Tab strip ────────────────────────────────────── */
+    .tabstrip-wrap {
+      background: var(--surface);
+      border-bottom: 1.5px solid var(--line);
+      padding: 0 24px;
+      display: flex;
+      gap: 2px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tabstrip-wrap::-webkit-scrollbar { display: none; }
+
+    .tab-btn {
+      background: none;
+      border: none;
+      border-bottom: 2.5px solid transparent;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 12px 14px 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      transition: color 120ms, border-color 120ms;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: -1.5px;
+    }
+    .tab-btn:hover { color: var(--ink-2); }
+    .tab-btn.active { color: var(--blue); border-bottom-color: var(--blue); }
+
+    .tab-count {
+      font-size: 0.68rem;
+      font-weight: 700;
+      background: var(--blue-soft);
+      color: var(--blue);
+      border-radius: 20px;
+      padding: 1px 7px;
+      line-height: 1.6;
+    }
+    .tab-btn.active .tab-count { background: var(--blue); color: #fff; }
+
+    /* ─── Filter bar ───────────────────────────────────── */
+    .filterbar {
+      padding: 12px 24px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 220px;
+      max-width: 380px;
+    }
+
+    .search-wrap svg {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 8px 12px 8px 34px;
+      background: var(--surface);
+      border: 1.5px solid var(--line);
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      color: var(--ink);
+      outline: none;
+      transition: border-color 120ms, box-shadow 120ms;
+    }
+    .search-input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-soft); }
+
+    .filter-select {
+      padding: 8px 30px 8px 12px;
+      background: var(--surface);
+      border: 1.5px solid var(--line);
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      color: var(--ink);
+      outline: none;
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235a7a94' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      transition: border-color 120ms;
+      min-width: 140px;
+    }
+    .filter-select:focus { border-color: var(--blue); }
+
+    .filter-count {
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-weight: 500;
+      white-space: nowrap;
+      margin-left: auto;
+    }
+
+    /* ─── Table ────────────────────────────────────────── */
+    .table-wrap {
+      padding: 0 24px 32px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    thead tr {
+      background: var(--surface-2);
+      border-bottom: 1.5px solid var(--line);
+    }
+
+    th {
+      padding: 11px 14px;
+      text-align: left;
+      font-size: 0.69rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+      transition: color 120ms;
+    }
+    th:hover { color: var(--ink); }
+    th.sorted { color: var(--blue); }
+    th.sorted::after { content: " ↓"; }
+    th.sorted.asc::after { content: " ↑"; }
+
+    tbody tr {
+      border-bottom: 1px solid var(--line-2);
+      transition: background 80ms;
+    }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--blue-ghost); }
+
+    td {
+      padding: 10px 14px;
+      color: var(--ink-2);
+      vertical-align: top;
+      max-width: 320px;
+    }
+
+    td.truncate {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 220px;
+    }
+
+    td.post-text {
+      max-width: 260px;
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      white-space: normal;
+    }
+
+    /* ─── Status badges ────────────────────────────────── */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 20px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    .badge-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .badge-green  { background: var(--green-soft); color: var(--green); }
+    .badge-green .badge-dot  { background: var(--green); }
+    .badge-red    { background: var(--red-soft);   color: var(--red);   }
+    .badge-red .badge-dot    { background: var(--red); }
+    .badge-amber  { background: var(--amber-soft); color: var(--amber); }
+    .badge-amber .badge-dot  { background: var(--amber); }
+    .badge-blue   { background: var(--blue-soft);  color: var(--blue);  }
+    .badge-blue .badge-dot   { background: var(--blue); }
+    .badge-muted  { background: var(--line-2);     color: var(--muted); }
+    .badge-muted .badge-dot  { background: var(--muted); }
+
+    /* ─── Analytics view ───────────────────────────────── */
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+      padding: 0 24px 32px;
+    }
+
+    .analytics-card {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      border: 1.5px solid var(--line-2);
+      box-shadow: var(--shadow-xs);
+      overflow: hidden;
+    }
+
+    .analytics-card-head {
+      padding: 14px 18px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      border-bottom: 1px solid var(--line-2);
+    }
+
+    .analytics-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 18px;
+      border-bottom: 1px solid var(--line-2);
+      font-size: 0.82rem;
+    }
+    .analytics-row:last-child { border-bottom: none; }
+
+    .analytics-key { color: var(--ink-2); font-weight: 500; }
+    .analytics-val {
+      font-weight: 700;
+      color: var(--ink);
+      font-size: 0.88rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .analytics-bar-wrap {
+      flex: 1;
+      margin: 0 12px;
+      height: 6px;
+      background: var(--line-2);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .analytics-bar {
+      height: 100%;
+      background: var(--blue);
+      border-radius: 3px;
+      transition: width 600ms cubic-bezier(0.4,0,0.2,1);
+    }
+
+    /* ─── Empty / loading states ───────────────────────── */
+    .empty-state {
+      text-align: center;
+      padding: 72px 24px;
+      color: var(--muted);
+    }
+    .empty-state svg { margin-bottom: 16px; color: var(--line); }
+    .empty-title { font-size: 1rem; font-weight: 700; color: var(--ink-2); margin-bottom: 6px; }
+    .empty-body  { font-size: 0.84rem; max-width: 320px; margin: 0 auto; }
+
+    .loading-shimmer {
+      background: linear-gradient(90deg, var(--surface-2) 25%, var(--line-2) 50%, var(--surface-2) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite;
+      border-radius: var(--radius-sm);
+    }
+    @keyframes shimmer { to { background-position: -200% 0; } }
+
+    /* ─── Refresh bar ──────────────────────────────────── */
+    .refresh-bar {
+      position: fixed;
+      bottom: 20px;
+      right: 24px;
+      background: var(--surface);
+      border: 1.5px solid var(--line);
+      border-radius: var(--radius);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: var(--shadow-sm);
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-weight: 500;
+      z-index: 10;
+    }
+    .refresh-progress {
+      width: 80px;
+      height: 4px;
+      background: var(--line-2);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .refresh-fill {
+      height: 100%;
+      background: var(--blue);
+      border-radius: 2px;
+      transition: width 1s linear;
+    }
+    .refresh-manual {
+      background: none;
+      border: none;
+      color: var(--blue);
+      cursor: pointer;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 0;
+    }
+    .refresh-manual:hover { text-decoration: underline; }
+
+    /* ─── Expandable cell ──────────────────────────────── */
+    .expand-cell {
+      cursor: pointer;
+    }
+    .expand-cell:hover { color: var(--blue); }
+
+    /* ─── Detail drawer ────────────────────────────────── */
+    .drawer-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(21, 36, 56, 0.35);
+      z-index: 200;
+      display: none;
+      cursor: pointer;
+    }
+    .drawer-overlay.open { display: block; }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(520px, 95vw);
+      background: var(--surface);
+      z-index: 201;
+      box-shadow: -8px 0 40px rgba(11,102,178,.15);
+      transform: translateX(100%);
+      transition: transform 280ms cubic-bezier(0.4,0,0.2,1);
+      display: flex;
+      flex-direction: column;
+    }
+    .drawer.open { transform: translateX(0); }
+
+    .drawer-head {
+      padding: 18px 20px 16px;
+      border-bottom: 1px solid var(--line-2);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .drawer-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      flex: 1;
+    }
+    .drawer-close {
+      background: none;
+      border: 1.5px solid var(--line);
+      border-radius: var(--radius-sm);
+      width: 30px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--muted);
+    }
+    .drawer-close:hover { background: var(--surface-2); color: var(--ink); }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .drawer-field { display: flex; flex-direction: column; gap: 4px; }
+    .drawer-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .drawer-value {
+      font-size: 0.84rem;
+      color: var(--ink-2);
+      line-height: 1.6;
+      word-break: break-word;
+    }
+    .drawer-value.mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      background: var(--surface-2);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      white-space: pre-wrap;
+    }
+
+    /* ─── Charts dashboard ─────────────────────────────── */
+    .charts-section {
+      background: var(--surface);
+      border-bottom: 1.5px solid var(--line-2);
+      padding: 20px 24px 16px;
+      display: none;
+    }
+    .charts-section.visible { display: block; }
+
+    .charts-heading {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+      margin: 0 0 16px;
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 220px 1fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .charts-grid { grid-template-columns: 1fr 1fr; }
+      .chart-donut-wrap { grid-column: 1 / -1; }
+    }
+    @media (max-width: 600px) {
+      .charts-grid { grid-template-columns: 1fr; }
+    }
+
+    .chart-card {
+      background: var(--surface-3);
+      border: 1.5px solid var(--line-2);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+    }
+
+    .chart-card-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 0 0 12px;
+    }
+
+    .chart-donut-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .donut-canvas-wrap {
+      position: relative;
+      width: 160px;
+      height: 160px;
+    }
+
+    .donut-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .donut-pct {
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      color: var(--ink);
+      line-height: 1;
+    }
+    .donut-label {
+      font-size: 0.64rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .donut-legend {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      width: 100%;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--ink-2);
+    }
+    .legend-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .legend-val {
+      margin-left: auto;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar-chart-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .hbar-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.76rem;
+    }
+    .hbar-label {
+      width: 120px;
+      flex-shrink: 0;
+      color: var(--ink-2);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .hbar-track {
+      flex: 1;
+      height: 8px;
+      background: var(--line-2);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .hbar-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 700ms cubic-bezier(0.4,0,0.2,1);
+    }
+    .hbar-val {
+      width: 28px;
+      text-align: right;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      font-size: 0.74rem;
+    }
+
+    /* ─── Scrollbar styling ─────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+  </style>
+</head>
+<body>
+
+<!-- Top bar -->
+<div class="topbar">
+  <a href="/" class="btn-back" title="Back to main app">
+    <svg width="14" height="14" viewBox="0 0 20 20" fill="none"><path d="M12 4l-6 6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    Main App
+  </a>
+
+  <div class="topbar-brand">
+    <div class="brand-dot">
+      <svg width="14" height="14" viewBox="0 0 20 20" fill="none"><path d="M5 10.5 8.5 14 15 7" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    Asteron
+  </div>
+  <span class="topbar-sep">·</span>
+  <span class="topbar-title">Live Triage Viewer</span>
+
+  <div class="topbar-live">
+    <span class="live-dot"></span>
+    Auto-refresh
+  </div>
+
+  <div class="topbar-spacer"></div>
+
+  <span class="topbar-meta" id="last-updated"></span>
+
+  <button class="btn-icon" id="refresh-btn" onclick="manualRefresh()" title="Refresh now">
+    <svg width="14" height="14" viewBox="0 0 20 20" fill="none"><path d="M4 4v5h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.07 9A7 7 0 1 0 5.5 4.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    Refresh
+  </button>
+</div>
+
+<!-- Stats bar -->
+<div class="statsbar" id="stats-bar">
+  <!-- Populated by JS -->
+</div>
+
+<!-- Charts dashboard (shown when stats are available) -->
+<div class="charts-section" id="charts-section">
+  <p class="charts-heading">Dashboard</p>
+  <div class="charts-grid">
+    <!-- Donut: automation vs escalation -->
+    <div class="chart-card chart-donut-wrap" id="donut-card">
+      <p class="chart-card-title">Outcome split</p>
+      <div class="donut-canvas-wrap">
+        <canvas id="donut-chart" width="160" height="160"></canvas>
+        <div class="donut-center">
+          <span class="donut-pct" id="donut-pct">—</span>
+          <span class="donut-label">Automated</span>
+        </div>
+      </div>
+      <div class="donut-legend" id="donut-legend"></div>
+    </div>
+
+    <!-- Horizontal bar: by category -->
+    <div class="chart-card">
+      <p class="chart-card-title">By category</p>
+      <div class="bar-chart-wrap" id="cat-bars"></div>
+    </div>
+
+    <!-- Horizontal bar: by platform -->
+    <div class="chart-card">
+      <p class="chart-card-title">By platform</p>
+      <div class="bar-chart-wrap" id="plat-bars"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Tab strip -->
+<div class="tabstrip-wrap" id="tab-strip">
+  <!-- Populated by JS -->
+</div>
+
+<!-- Filter bar -->
+<div class="filterbar" id="filter-bar">
+  <div class="search-wrap">
+    <svg width="14" height="14" viewBox="0 0 20 20" fill="none"><circle cx="8.5" cy="8.5" r="5.5" stroke="currentColor" stroke-width="1.5"/><path d="m13 13 3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    <input type="text" class="search-input" id="search-input" placeholder="Search all columns…" oninput="applyFilters()" />
+  </div>
+  <select class="filter-select" id="col0-filter" onchange="applyFilters()">
+    <option value="">All statuses</option>
+  </select>
+  <select class="filter-select" id="col1-filter" onchange="applyFilters()" style="display:none"></select>
+  <span class="filter-count" id="filter-count"></span>
+</div>
+
+<!-- Table / Analytics -->
+<div id="main-view">
+  <div class="empty-state" id="loading-state">
+    <svg width="48" height="48" viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="20" stroke="currentColor" stroke-width="2" stroke-dasharray="4 4"/></svg>
+    <div class="empty-title">Loading triage data…</div>
+    <div class="empty-body">Fetching the latest results from the server.</div>
+  </div>
+
+  <div class="table-wrap" id="table-wrap" style="display:none">
+    <table id="data-table">
+      <thead id="table-head"></thead>
+      <tbody id="table-body"></tbody>
+    </table>
+    <div class="empty-state" id="no-results" style="display:none">
+      <svg width="40" height="40" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="18" stroke="currentColor" stroke-width="1.5"/><path d="M14 14l12 12M26 14L14 26" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <div class="empty-title">No matching rows</div>
+      <div class="empty-body">Try adjusting your search or filter.</div>
+    </div>
+  </div>
+
+  <div class="analytics-grid" id="analytics-grid" style="display:none"></div>
+</div>
+
+<!-- Refresh countdown bar -->
+<div class="refresh-bar" id="refresh-bar">
+  <div class="refresh-progress">
+    <div class="refresh-fill" id="refresh-fill" style="width:100%"></div>
+  </div>
+  <span id="refresh-countdown">30s</span>
+  <button class="refresh-manual" onclick="manualRefresh()">Refresh now</button>
+</div>
+
+<!-- Detail drawer -->
+<div class="drawer-overlay" id="drawer-overlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-head">
+    <div class="drawer-title" id="drawer-title">Row detail</div>
+    <button class="drawer-close" onclick="closeDrawer()">
+      <svg width="14" height="14" viewBox="0 0 20 20" fill="none"><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <div class="drawer-body" id="drawer-body"></div>
+</div>
+
+<script>
+/* ─── State ──────────────────────────────────────────── */
+let allTabs       = [];
+let activeTab     = 0;
+let sortCol       = -1;
+let sortAsc       = true;
+let filteredRows  = [];
+let rawRows       = [];
+let headers       = [];
+let summaryStats  = {};
+let refreshTimer  = null;
+let countdownVal  = 30;
+const REFRESH_SEC = 30;
+
+/* ─── Init ───────────────────────────────────────────── */
+document.addEventListener("DOMContentLoaded", () => {
+  loadData();
+  startRefreshCycle();
+});
+
+/* ─── Data loading ───────────────────────────────────── */
+async function loadData() {
+  const btn = document.getElementById("refresh-btn");
+  btn.classList.add("spinning");
+  try {
+    const res  = await fetch("/api/viewer/data");
+    const data = await res.json();
+    allTabs      = data.tabs      || [];
+    summaryStats = data.summary   || {};
+    renderStatsBar(summaryStats);
+    renderCharts(summaryStats);
+    renderTabStrip();
+    renderActiveTab();
+    document.getElementById("last-updated").textContent =
+      "Updated " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  } catch {
+    document.getElementById("loading-state").innerHTML = `
+      <svg width="40" height="40" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="18" stroke="currentColor" stroke-width="1.5"/><path d="M20 12v8M20 24v2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <div class="empty-title">Could not load data</div>
+      <div class="empty-body">Make sure the triage server is running, then <a href="#" onclick="manualRefresh();return false;">try again</a>.</div>`;
+  } finally {
+    btn.classList.remove("spinning");
+  }
+}
+
+/* ─── Stats bar ──────────────────────────────────────── */
+function renderStatsBar(s) {
+  const el = document.getElementById("stats-bar");
+  if (!s || !s.total) {
+    el.innerHTML = `<span style="color:var(--muted);font-size:.82rem;padding:4px 0">No triage data yet. Run triage from the main app to see results here.</span>`;
+    return;
+  }
+  el.innerHTML = `
+    ${statPill("blue", iconTotal(), s.total, "Total Posts")}
+    ${statPill("green", iconCheck(), `${s.automation_rate}%`, "Automated")}
+    ${statPill("red", iconAlert(), s.escalated, "Escalated")}
+    ${statPill("amber", iconStar(), s.average_confidence + "%", "Avg Confidence")}
+    ${statPill("blue", iconTag(), escHtml(s.top_category || "n/a"), "Top Category")}
+  `;
+}
+
+function statPill(color, icon, value, label) {
+  return `<div class="stat-pill">
+    <div class="stat-icon ${color}">${icon}</div>
+    <div class="stat-body">
+      <div class="stat-value">${value}</div>
+      <div class="stat-label">${label}</div>
+    </div>
+  </div>`;
+}
+
+/* ─── Tab strip ──────────────────────────────────────── */
+function renderTabStrip() {
+  const strip = document.getElementById("tab-strip");
+  strip.innerHTML = allTabs.map((tab, i) => {
+    const rowCount = tab.rows ? Math.max(0, tab.rows.length - 1) : 0;
+    return `<button class="tab-btn ${i === activeTab ? "active" : ""}" onclick="switchTab(${i})">
+      ${escHtml(tab.name)}
+      ${rowCount > 0 ? `<span class="tab-count">${rowCount}</span>` : ""}
+    </button>`;
+  }).join("");
+}
+
+function switchTab(index) {
+  activeTab = index;
+  sortCol = -1;
+  sortAsc = true;
+  document.getElementById("search-input").value = "";
+  document.getElementById("col0-filter").value = "";
+  renderTabStrip();
+  renderActiveTab();
+}
+
+/* ─── Render active tab ──────────────────────────────── */
+function renderActiveTab() {
+  const loading = document.getElementById("loading-state");
+  const tableWrap = document.getElementById("table-wrap");
+  const analyticsGrid = document.getElementById("analytics-grid");
+  const filterBar = document.getElementById("filter-bar");
+
+  loading.style.display = "none";
+
+  const tab = allTabs[activeTab];
+  if (!tab) {
+    loading.style.display = "";
+    return;
+  }
+
+  if (tab.name === "Analytics") {
+    tableWrap.style.display = "none";
+    analyticsGrid.style.display = "grid";
+    filterBar.style.display = "none";
+    renderAnalyticsView(tab.rows || []);
+    return;
+  }
+
+  tableWrap.style.display = "block";
+  analyticsGrid.style.display = "none";
+  filterBar.style.display = "flex";
+
+  if (!tab.rows || tab.rows.length < 2) {
+    document.getElementById("table-head").innerHTML = "";
+    document.getElementById("table-body").innerHTML = "";
+    document.getElementById("no-results").style.display = "block";
+    document.querySelector("#data-table").style.display = "none";
+    document.getElementById("filter-count").textContent = "0 rows";
+    return;
+  }
+
+  headers   = tab.rows[0];
+  rawRows   = tab.rows.slice(1);
+
+  buildFilters(headers, rawRows);
+  applyFilters();
+  document.querySelector("#data-table").style.display = "";
+}
+
+/* ─── Build filter dropdowns ─────────────────────────── */
+function buildFilters(hdrs, rows) {
+  // col0-filter: first filterable column with few unique values
+  const select0 = document.getElementById("col0-filter");
+  const select1 = document.getElementById("col1-filter");
+
+  // Find status-like and platform-like columns
+  let statusColIdx = hdrs.findIndex(h => /status|decision/i.test(String(h)));
+  let platformColIdx = hdrs.findIndex(h => /platform/i.test(String(h)));
+
+  function buildSelect(sel, colIdx, placeholder) {
+    if (colIdx === -1) { sel.style.display = "none"; return; }
+    const values = [...new Set(rows.map(r => String(r[colIdx] || "")).filter(Boolean))].sort();
+    if (values.length <= 1) { sel.style.display = "none"; return; }
+    sel.style.display = "";
+    sel.innerHTML = `<option value="">All ${escHtml(String(hdrs[colIdx]))}</option>` +
+      values.map(v => `<option value="${escHtml(v)}">${escHtml(v)}</option>`).join("");
+    sel.dataset.colIndex = colIdx;
+  }
+
+  buildSelect(select0, statusColIdx, "All statuses");
+  buildSelect(select1, platformColIdx, "All platforms");
+}
+
+/* ─── Apply filters & render table ───────────────────── */
+function applyFilters() {
+  const query  = (document.getElementById("search-input").value || "").toLowerCase();
+  const sel0   = document.getElementById("col0-filter");
+  const sel1   = document.getElementById("col1-filter");
+  const f0val  = sel0.value;
+  const f0col  = parseInt(sel0.dataset.colIndex ?? "-1");
+  const f1val  = sel1.value;
+  const f1col  = parseInt(sel1.dataset.colIndex ?? "-1");
+
+  filteredRows = rawRows.filter(row => {
+    if (f0val && f0col >= 0 && String(row[f0col] || "") !== f0val) return false;
+    if (f1val && f1col >= 0 && String(row[f1col] || "") !== f1val) return false;
+    if (query) {
+      const joined = row.map(c => String(c || "")).join(" ").toLowerCase();
+      if (!joined.includes(query)) return false;
+    }
+    return true;
+  });
+
+  if (sortCol >= 0) {
+    const dir = sortAsc ? 1 : -1;
+    filteredRows = [...filteredRows].sort((a, b) => {
+      const av = String(a[sortCol] || "").toLowerCase();
+      const bv = String(b[sortCol] || "").toLowerCase();
+      const an = parseFloat(av), bn = parseFloat(bv);
+      if (!isNaN(an) && !isNaN(bn)) return (an - bn) * dir;
+      return av.localeCompare(bv) * dir;
+    });
+  }
+
+  renderTable(headers, filteredRows);
+  document.getElementById("filter-count").textContent =
+    `${filteredRows.length} row${filteredRows.length !== 1 ? "s" : ""}${rawRows.length !== filteredRows.length ? ` of ${rawRows.length}` : ""}`;
+}
+
+/* ─── Render table ───────────────────────────────────── */
+function renderTable(hdrs, rows) {
+  const thead = document.getElementById("table-head");
+  const tbody = document.getElementById("table-body");
+  const noRes = document.getElementById("no-results");
+  const tbl   = document.getElementById("data-table");
+
+  thead.innerHTML = `<tr>${hdrs.map((h, i) => `
+    <th class="${i === sortCol ? (sortAsc ? "sorted asc" : "sorted") : ""}"
+        onclick="toggleSort(${i})">${escHtml(String(h))}</th>`).join("")}</tr>`;
+
+  if (rows.length === 0) {
+    tbody.innerHTML = "";
+    noRes.style.display = "block";
+    tbl.style.display = "none";
+    return;
+  }
+
+  noRes.style.display = "none";
+  tbl.style.display = "";
+  tbody.innerHTML = rows.map((row, rowIndex) => {
+    const cells = hdrs.map((h, ci) => {
+      const val = String(row[ci] ?? "");
+      const isText = /post|response|reason|action|advice|comment|context|answer/i.test(String(h));
+      const isBadge = /status|decision|destination|priority|platform/i.test(String(h)) && val.length < 60;
+      const isNum  = /confidence|count|rate/i.test(String(h));
+      const isLink = val.startsWith("http");
+
+      if (isBadge && val) return `<td>${badge(val)}</td>`;
+      if (isLink) return `<td class="truncate"><a href="${escHtml(val)}" target="_blank" rel="noopener noreferrer">${escHtml(val)}</a></td>`;
+      if (isText && val.length > 80) return `<td class="post-text expand-cell" title="${escHtml(val)}" onclick="openDrawer(${rowIndex})">${escHtml(val)}</td>`;
+      if (isNum && val) return `<td style="font-variant-numeric:tabular-nums;font-weight:600">${escHtml(val)}</td>`;
+      return `<td class="truncate">${escHtml(val)}</td>`;
+    }).join("");
+    return `<tr onclick="openDrawer(${rowIndex})" style="cursor:pointer">${cells}</tr>`;
+  }).join("");
+}
+
+/* ─── Sort ───────────────────────────────────────────── */
+function toggleSort(colIdx) {
+  if (sortCol === colIdx) sortAsc = !sortAsc;
+  else { sortCol = colIdx; sortAsc = true; }
+  applyFilters();
+}
+
+/* ─── Badge ──────────────────────────────────────────── */
+function badge(val) {
+  const v = String(val).toLowerCase();
+  let cls = "badge-muted";
+  if (/routed|approved|sprinklr|automated/.test(v)) cls = "badge-green";
+  else if (/escalat/.test(v)) cls = "badge-red";
+  else if (/review|pending|medium/.test(v)) cls = "badge-amber";
+  else if (/high/.test(v)) cls = "badge-red";
+  else if (/low/.test(v)) cls = "badge-muted";
+  else if (/instagram|twitter|x\.com|facebook|tiktok/.test(v)) cls = "badge-blue";
+  return `<span class="badge ${cls}"><span class="badge-dot"></span>${escHtml(val)}</span>`;
+}
+
+/* ─── Detail drawer ──────────────────────────────────── */
+function openDrawer(rowIndex) {
+  const row   = filteredRows[rowIndex];
+  const title = row[0] ? `Post ${escHtml(String(row[0]))}` : "Row detail";
+  document.getElementById("drawer-title").innerHTML = title;
+  document.getElementById("drawer-body").innerHTML = headers.map((h, i) => {
+    const val = String(row[i] ?? "");
+    if (!val) return "";
+    const isMono = /response|reason|advice|action|context|intel|answer/i.test(String(h)) && val.length > 60;
+    return `<div class="drawer-field">
+      <div class="drawer-label">${escHtml(String(h))}</div>
+      <div class="drawer-value ${isMono ? "mono" : ""}">${escHtml(val)}</div>
+    </div>`;
+  }).filter(Boolean).join("");
+
+  document.getElementById("drawer-overlay").classList.add("open");
+  document.getElementById("drawer").classList.add("open");
+}
+
+function closeDrawer() {
+  document.getElementById("drawer-overlay").classList.remove("open");
+  document.getElementById("drawer").classList.remove("open");
+}
+
+/* ─── Charts dashboard ────────────────────────────────── */
+let donutChart = null;
+
+function renderCharts(s) {
+  const section = document.getElementById("charts-section");
+  if (!s || !s.total) { section.classList.remove("visible"); return; }
+  section.classList.add("visible");
+
+  // ── Donut ──────────────────────────────────────────────
+  const automated  = s.routed_to_sprinklr || 0;
+  const escalated  = s.escalated || 0;
+  const total      = s.total || 1;
+  const autoPct    = Math.round((automated / total) * 100);
+
+  document.getElementById("donut-pct").textContent = autoPct + "%";
+
+  const canvas = document.getElementById("donut-chart");
+  const ctx    = canvas.getContext("2d");
+  const cx = 80, cy = 80, r = 62, thick = 18;
+
+  // Clear + draw donut manually (no Chart.js dependency)
+  ctx.clearRect(0, 0, 160, 160);
+
+  function arc(start, end, color) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, start, end);
+    ctx.strokeStyle = color;
+    ctx.lineWidth   = thick;
+    ctx.lineCap     = "butt";
+    ctx.stroke();
+  }
+
+  const TAU    = Math.PI * 2;
+  const offset = -Math.PI / 2;
+  const autAng = (automated / total) * TAU;
+  const escAng = (escalated  / total) * TAU;
+  const remAng = TAU - autAng - escAng;
+
+  // Background ring
+  arc(0, TAU, "rgba(11,102,178,0.07)");
+
+  // Automated (green)
+  if (autAng > 0) arc(offset, offset + autAng, "#0f7c45");
+
+  // Escalated (red)
+  const escStart = offset + autAng;
+  if (escAng > 0) arc(escStart, escStart + escAng, "#b42318");
+
+  // Remaining
+  if (remAng > 0.01) arc(escStart + escAng, escStart + escAng + remAng, "#cfe0f0");
+
+  // Legend
+  document.getElementById("donut-legend").innerHTML = `
+    ${legendItem("#0f7c45", "Automated to Sprinklr", automated)}
+    ${legendItem("#b42318", "Escalated for review",  escalated)}
+    ${legendItem("#5a7a94", "Other",                 total - automated - escalated)}
+  `;
+
+  // ── Category bars ──────────────────────────────────────
+  const cats   = Object.entries(s.by_category || {}).sort((a,b) => b[1]-a[1]).slice(0, 7);
+  const maxCat = cats[0]?.[1] || 1;
+  document.getElementById("cat-bars").innerHTML = cats.map(([k,v]) =>
+    hbar(k.replace(/_/g," "), v, maxCat, "#0b66b2")
+  ).join("") || "<span style='color:var(--muted);font-size:.78rem'>No data yet</span>";
+
+  // ── Platform bars ──────────────────────────────────────
+  const plats   = Object.entries(s.by_platform || {}).sort((a,b) => b[1]-a[1]).slice(0, 6);
+  const maxPlat = plats[0]?.[1] || 1;
+  const platColors = { instagram:"#C13584", twitter:"#1DA1F2", x:"#000", facebook:"#1877F2", reddit:"#FF4500", unknown:"#8899aa" };
+  document.getElementById("plat-bars").innerHTML = plats.map(([k,v]) => {
+    const col = platColors[k.toLowerCase()] || "#0b66b2";
+    return hbar(k, v, maxPlat, col);
+  }).join("") || "<span style='color:var(--muted);font-size:.78rem'>No data yet</span>";
+}
+
+function legendItem(color, label, val) {
+  return `<div class="legend-item">
+    <span class="legend-dot" style="background:${color}"></span>
+    <span>${escHtml(label)}</span>
+    <span class="legend-val">${val}</span>
+  </div>`;
+}
+
+function hbar(label, val, max, color) {
+  const pct = Math.max(4, Math.round((val / max) * 100));
+  return `<div class="hbar-row">
+    <span class="hbar-label" title="${escHtml(String(label))}">${escHtml(String(label))}</span>
+    <div class="hbar-track"><div class="hbar-fill" style="width:${pct}%;background:${color}"></div></div>
+    <span class="hbar-val">${val}</span>
+  </div>`;
+}
+
+/* ─── Analytics view ──────────────────────────────────── */
+function renderAnalyticsView(rows) {
+  const grid = document.getElementById("analytics-grid");
+  if (!rows.length) { grid.innerHTML = `<div class="empty-state"><div class="empty-title">No analytics yet</div></div>`; return; }
+
+  // Split rows into sections by empty rows
+  const sections = [];
+  let current = null;
+  rows.forEach(row => {
+    if (!row || row.every(c => !c)) {
+      current = null;
+    } else if (!current) {
+      current = { header: row, data: [] };
+      sections.push(current);
+    } else {
+      current.data.push(row);
+    }
+  });
+
+  const maxVal = Math.max(...sections.flatMap(s => s.data.map(r => parseFloat(String(r[1] ?? "")) || 0)));
+
+  grid.innerHTML = sections.map(sec => {
+    const isMetric = String(sec.header[0]).toLowerCase() === "metric";
+    const rowsHtml = sec.data.map(r => {
+      const key = String(r[0] || "");
+      const val = String(r[1] ?? "");
+      const num = parseFloat(val);
+      const pct = (!isNaN(num) && maxVal > 0) ? Math.round((num / maxVal) * 100) : 0;
+      return `<div class="analytics-row">
+        <span class="analytics-key">${escHtml(key.replace(/_/g, " "))}</span>
+        ${(!isNaN(num) && pct > 0 && !isMetric) ? `<div class="analytics-bar-wrap"><div class="analytics-bar" style="width:${pct}%"></div></div>` : ""}
+        <span class="analytics-val">${escHtml(val)}</span>
+      </div>`;
+    }).join("");
+    return `<div class="analytics-card">
+      <div class="analytics-card-head">${escHtml(String(sec.header[0]))}</div>
+      ${rowsHtml}
+    </div>`;
+  }).join("");
+}
+
+/* ─── Auto-refresh ───────────────────────────────────── */
+function startRefreshCycle() {
+  countdownVal = REFRESH_SEC;
+  clearInterval(refreshTimer);
+  refreshTimer = setInterval(() => {
+    countdownVal--;
+    const pct = (countdownVal / REFRESH_SEC) * 100;
+    document.getElementById("refresh-fill").style.width = pct + "%";
+    document.getElementById("refresh-countdown").textContent = countdownVal + "s";
+    if (countdownVal <= 0) {
+      loadData();
+      countdownVal = REFRESH_SEC;
+    }
+  }, 1000);
+}
+
+function manualRefresh() {
+  countdownVal = REFRESH_SEC;
+  document.getElementById("refresh-fill").style.width = "100%";
+  document.getElementById("refresh-countdown").textContent = REFRESH_SEC + "s";
+  loadData();
+}
+
+/* ─── Utils ──────────────────────────────────────────── */
+function escHtml(s) {
+  return String(s ?? "")
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;").replace(/'/g,"&#039;");
+}
+
+function iconTotal() { return `<svg width="16" height="16" viewBox="0 0 20 20" fill="none"><rect x="3" y="5" width="14" height="2.5" rx="1.25" fill="currentColor"/><rect x="3" y="9.5" width="14" height="2.5" rx="1.25" fill="currentColor"/><rect x="3" y="14" width="9" height="2.5" rx="1.25" fill="currentColor"/></svg>`; }
+function iconCheck() { return `<svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M4 10.5 8 14l8-8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`; }
+function iconAlert() { return `<svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M10 3L2 16h16L10 3z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 8v4M10 14v1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`; }
+function iconStar()  { return `<svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M10 2l2.5 5 5.5.8-4 3.9.9 5.5L10 14.5 5.1 17.2l.9-5.5L2 7.8l5.5-.8L10 2z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>`; }
+function iconTag()   { return `<svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M3 3h7l7 7-7 7-7-7V3z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><circle cx="7" cy="7" r="1.2" fill="currentColor"/></svg>`; }
+</script>
+</body>
+</html>

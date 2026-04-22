@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Social Media Response Triage</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/static/styles.css" />
+    <!-- mammoth.js for DOCX parsing (loaded lazily on first DOCX upload) -->
+    <script>
+      window._loadMammoth = () => new Promise((resolve, reject) => {
+        if (window.mammoth) { resolve(); return; }
+        const s = document.createElement("script");
+        s.src = "https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js";
+        s.onload = resolve; s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    </script>
+  </head>
+  <body>
+
+    <!-- Toast container -->
+    <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+    <section id="auth-screen" class="auth-screen" aria-label="Sign in">
+      <form id="login-form" class="auth-card" autocomplete="off">
+        <div class="auth-brand">
+          <div class="auth-logo">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="10" fill="#0b66b2"/><path d="M5 10.5 8.5 14 15 7" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <span>Asteron</span>
+        </div>
+        <h1>Reviewer portal</h1>
+        <p class="auth-copy">Sign in with your demo account to access the triage queue and reviewer tools.</p>
+        <div class="field-group">
+          <label for="login-username">Username</label>
+          <input id="login-username" name="triage_demo_user" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="testing" />
+        </div>
+        <div class="field-group">
+          <label for="login-access-code">Access code</label>
+          <input id="login-access-code" name="triage_demo_access_code" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="testing101" />
+        </div>
+        <p id="login-error" class="form-error" role="alert"></p>
+        <button type="submit" class="btn-primary">Sign in</button>
+        <p class="auth-hint">Demo credentials: <code>testing</code> / <code>testing101</code></p>
+      </form>
+    </section>
+
+    <main id="app-shell" class="app-shell app-hidden">
+
+      <!-- Header -->
+      <header class="console-header" aria-label="Console overview">
+        <div class="header-main">
+          <div class="header-brand">
+            <div class="brand-mark">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="10" fill="#0b66b2"/><path d="M5 10.5 8.5 14 15 7" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <span class="brand-name">Asteron</span>
+            <span class="brand-sep">/</span>
+            <span class="brand-sub">Triage</span>
+          </div>
+          <div>
+            <p class="eyebrow">Regulated social response triage</p>
+            <h1>Reviewer command center</h1>
+            <p class="lede">Rules classify every post. Groq reviews risky cases with Tavily context. Humans get the final call on escalations.</p>
+          </div>
+        </div>
+        <div class="header-side">
+          <div class="user-chip">
+            <div class="user-avatar">
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="8" r="4" stroke="#0b66b2" stroke-width="1.5"/><path d="M3 18c0-3.866 3.134-7 7-7s7 3.134 7 7" stroke="#0b66b2" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </div>
+            <div class="user-info">
+              <span class="user-label">Signed in as</span>
+              <strong id="signed-in-user">testing</strong>
+            </div>
+            <button id="sign-out-button" class="btn-ghost btn-sm" type="button">Sign out</button>
+          </div>
+          <div id="agent-run-status" class="health-strip" aria-label="Agent run status"></div>
+        </div>
+      </header>
+
+      <!-- Top grid: controls + hero -->
+      <section class="top-grid" aria-label="Triage controls">
+        <div class="control-surface">
+          <div class="control-heading">
+            <h2>Run Queue</h2>
+            <p id="state-line">Loading workspace…</p>
+          </div>
+
+          <!-- Google Sheets live sync card -->
+          <div id="google-setup" class="setup-card setup-card-sheets">
+            <div class="setup-card-header">
+              <div class="setup-icon sheets-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="3" fill="#0f9d58"/><path d="M7 9h10M7 12h10M7 15h7" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></svg>
+              </div>
+              <div>
+                <p class="setup-label">Step 1 · Google Sheets</p>
+                <h3 id="google-card-title">Auto-sync to Google Sheets</h3>
+              </div>
+              <span id="google-sync-badge" class="sync-badge" hidden></span>
+            </div>
+
+            <!-- ── Setup wizard (not connected) ─────────────────── -->
+            <div id="google-not-connected">
+              <p class="wizard-intro">One-time setup — no Google Cloud account and no API keys. Just paste, deploy, and connect.</p>
+
+              <!-- Step A -->
+              <div class="wizard-step">
+                <span class="wizard-num">1</span>
+                <div class="wizard-body">
+                  <p class="wizard-label">Copy the Apps Script</p>
+                  <div class="code-block-wrap">
+                    <pre id="apps-script-code" class="code-block">Loading…</pre>
+                    <button id="copy-script-button" class="btn-copy" type="button" title="Copy code">
+                      <svg width="14" height="14" viewBox="0 0 20 20" fill="none"><rect x="7" y="7" width="10" height="10" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M13 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                      Copy
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Step B -->
+              <div class="wizard-step">
+                <span class="wizard-num">2</span>
+                <div class="wizard-body">
+                  <p class="wizard-label">Deploy as a Web App</p>
+                  <ol class="wizard-list">
+                    <li>Open <a href="https://script.google.com" target="_blank" rel="noreferrer">script.google.com</a> → <strong>New project</strong></li>
+                    <li>Replace all the code with what you copied above</li>
+                    <li>Click <strong>Deploy → New deployment → Web App</strong></li>
+                    <li>Set <em>Execute as</em> → <strong>Me</strong> and <em>Who has access</em> → <strong>Anyone</strong></li>
+                    <li>Click <strong>Deploy</strong> — copy the Web App URL it gives you</li>
+                  </ol>
+                </div>
+              </div>
+
+              <!-- Step C -->
+              <div class="wizard-step">
+                <span class="wizard-num">3</span>
+                <div class="wizard-body">
+                  <p class="wizard-label">Paste the URL here</p>
+                  <div class="url-input-row">
+                    <input id="apps-script-url-input" type="url" placeholder="https://script.google.com/macros/s/…/exec" />
+                    <button id="save-url-button" class="btn-sheets" type="button">Connect</button>
+                  </div>
+                  <p id="url-save-error" class="status-line status-error" hidden></p>
+                </div>
+              </div>
+            </div>
+
+            <!-- ── Connected view ────────────────────────────────── -->
+            <div id="google-connected-view" hidden>
+              <div class="sheet-link-card">
+                <div class="sheet-link-info">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="3" fill="#0f9d58"/><path d="M7 9h10M7 12h10M7 15h7" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/></svg>
+                  <div>
+                    <p id="sheet-title-text" class="sheet-link-title">Asteron Triage Sheet</p>
+                    <p id="sheet-sync-time" class="sheet-sync-time">Updates after every triage run</p>
+                  </div>
+                </div>
+                <a id="open-sheet-link" href="#" target="_blank" rel="noreferrer" class="btn-sheets btn-sm">Open Sheet</a>
+              </div>
+              <div class="sheet-actions">
+                <button id="manual-sync-button" class="btn-outline btn-sm" type="button">
+                  <svg width="13" height="13" viewBox="0 0 20 20" fill="none"><path d="M4 10a6 6 0 0 1 6-6 6 6 0 0 1 4.24 1.76M4 4v4h4M16 10a6 6 0 0 1-6 6 6 6 0 0 1-4.24-1.76M16 16v-4h-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  Sync now
+                </button>
+                <button id="disconnect-google-button" class="btn-ghost btn-sm" type="button">Disconnect</button>
+              </div>
+              <div id="sheet-export-status" class="status-line" style="font-size:0.78rem;line-height:1.55"></div>
+            </div>
+
+          </div>
+
+          <!-- Source setup card -->
+          <div id="source-setup" class="setup-card setup-card-muted">
+            <div class="setup-card-header">
+              <div class="setup-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z" stroke="#0b66b2" stroke-width="1.5" stroke-linejoin="round"/><path d="M14 2v6h6M8 13h8M8 17h5" stroke="#0b66b2" stroke-width="1.5" stroke-linecap="round"/></svg>
+              </div>
+              <div>
+                <p class="setup-label">Step 2 · Data Source</p>
+                <h3>Select post source</h3>
+              </div>
+            </div>
+            <p>Click a dataset card or upload your own. Accepts <strong>JSON</strong> (array of posts) or <strong>Word DOCX</strong> (table with header row).</p>
+            <!-- File carousel — populated by JS -->
+            <div id="file-carousel" class="file-carousel"></div>
+            <!-- Hidden radio backing (still used by selectedSource()) -->
+            <div class="source-options" style="display:none">
+              <label class="radio-card">
+                <input type="radio" name="post-source" value="default" checked />
+                <span class="radio-label">Default dataset</span>
+              </label>
+              <label class="radio-card">
+                <input type="radio" name="post-source" value="upload" />
+                <span class="radio-label">Upload file</span>
+              </label>
+            </div>
+            <input id="json-upload" class="file-input" type="file" accept=".json,application/json,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+            <p id="upload-status" class="status-line">Default data is ready.</p>
+          </div>
+
+          <!-- Options -->
+          <div class="options-row">
+            <div class="control-row">
+              <label for="limit">Post limit</label>
+              <input id="limit" type="number" min="1" placeholder="All posts" />
+            </div>
+            <div class="toggles">
+              <label class="toggle">
+                <input id="use-ai" type="checkbox" checked />
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                <span>Use Groq review for risky posts</span>
+              </label>
+              <label class="toggle">
+                <input id="reset-output" type="checkbox" checked />
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+                <span>Reset folders before each run</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="button-row">
+            <button id="run-button" class="btn-primary" type="button">
+              <svg width="15" height="15" viewBox="0 0 20 20" fill="none"><path d="M6 4l10 6-10 6V4z" fill="currentColor"/></svg>
+              Run triage
+            </button>
+            <button id="reset-button" class="btn-secondary" type="button">Clear outputs</button>
+            <a id="open-viewer-button" href="/viewer" target="_blank" rel="noopener" class="btn-viewer">
+              <svg width="13" height="13" viewBox="0 0 20 20" fill="none"><rect x="2" y="5" width="16" height="12" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M7 5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M7 11h6M7 14h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              Live Viewer ↗
+            </a>
+          </div>
+          <button id="full-reset-button" class="btn-danger" type="button">Disconnect, reset &amp; return</button>
+        </div>
+
+        <div class="hero-panel" aria-label="Workflow context">
+          <img
+            src="https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=1400&q=80"
+            alt="Team reviewing a workflow board"
+          />
+          <div class="hero-copy">
+            <p class="eyebrow">Human-in-the-loop review</p>
+            <h2>Safe automation with escalation guardrails.</h2>
+            <p>Low-risk replies use approved templates. Sensitive posts move into reviewer workflows with full audit evidence.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Workflow steps -->
+      <section class="workflow-band" aria-label="Workflow">
+        <article>
+          <span class="step-num">1</span>
+          <h2>Load</h2>
+          <p>Synthetic JSON posts enter the queue.</p>
+        </article>
+        <article>
+          <span class="step-num">2</span>
+          <h2>Classify</h2>
+          <p>Rules detect topic, sentiment, and safety flags.</p>
+        </article>
+        <article>
+          <span class="step-num">3</span>
+          <h2>Match</h2>
+          <p>Approved categories receive approved copy.</p>
+        </article>
+        <article>
+          <span class="step-num">4</span>
+          <h2>Route</h2>
+          <p>Safe matches go to queues. Risk goes to escalation.</p>
+        </article>
+      </section>
+
+      <!-- Metrics -->
+      <section class="metrics-grid" aria-label="Routing summary">
+        <article class="metric-card">
+          <span>Total decisions</span>
+          <strong id="metric-total">0</strong>
+        </article>
+        <article class="metric-card">
+          <span>Sprinklr queue</span>
+          <strong id="metric-sprinklr">0</strong>
+        </article>
+        <article class="metric-card metric-warn">
+          <span>Escalations</span>
+          <strong id="metric-escalations">0</strong>
+        </article>
+        <article class="metric-card">
+          <span>Output files</span>
+          <strong id="metric-files">0</strong>
+        </article>
+      </section>
+
+      <!-- Analytics grid -->
+      <section class="analytics-grid" aria-label="AI and analytics">
+        <div class="summary-panel">
+          <div class="panel-heading">
+            <h2>Model &amp; Handoff</h2>
+            <p>Groq, Tavily, and Drive integrations.</p>
+          </div>
+          <div id="key-status" class="key-list"></div>
+        </div>
+        <div class="summary-panel">
+          <div class="panel-heading">
+            <h2>Analyst Readout</h2>
+            <p>Operational summary from the latest run.</p>
+          </div>
+          <div id="analytics-summary" class="analytics-list"></div>
+        </div>
+        <div class="summary-panel">
+          <div class="panel-heading">
+            <h2>Escalation Mix</h2>
+            <p>Human-review workload by risk type.</p>
+          </div>
+          <div id="escalation-summary" class="bar-list"></div>
+        </div>
+        <div class="summary-panel intel-panel">
+          <div class="panel-heading">
+            <div>
+              <h2>Policy Intel</h2>
+              <p>Tavily research for escalation context.</p>
+            </div>
+            <button id="intel-button" class="btn-mini" type="button">
+              <svg width="13" height="13" viewBox="0 0 20 20" fill="none"><path d="M17 10A7 7 0 1 1 3 10a7 7 0 0 1 14 0zM10 7v3l2 2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              Refresh
+            </button>
+          </div>
+          <div id="intel-content" class="intel-content">
+            <p>Use refresh to pull current external context without sending post text.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Insight grid -->
+      <section class="insight-grid" aria-label="Output summaries">
+        <div class="summary-panel">
+          <div class="panel-heading">
+            <h2>Output Folders</h2>
+          </div>
+          <div id="folder-summary" class="chip-grid"></div>
+        </div>
+        <div class="summary-panel">
+          <div class="panel-heading">
+            <h2>Category Mix</h2>
+            <p>Decision counts by category.</p>
+          </div>
+          <div id="category-summary" class="bar-list"></div>
+        </div>
+        <div class="summary-panel response-bank-panel">
+          <div class="panel-heading">
+            <h2>Approved Answers</h2>
+            <p>Pre-approved response templates.</p>
+          </div>
+          <div id="response-bank-list" class="response-bank-list"></div>
+        </div>
+        <div class="summary-panel quality-panel">
+          <div class="panel-heading">
+            <h2>Agent Quality</h2>
+            <p>Controls that keep automation safe.</p>
+          </div>
+          <div id="agent-quality" class="quality-list"></div>
+        </div>
+      </section>
+
+      <!-- Results table + detail panel -->
+      <section class="results-layout">
+        <div class="queue-panel">
+          <div class="panel-heading queue-heading">
+            <div>
+              <h2>Decision Queue</h2>
+              <p id="queue-count">No decisions loaded.</p>
+            </div>
+            <div class="filters">
+              <input id="search-input" type="search" placeholder="Search posts, categories, platforms…" />
+              <select id="status-filter" aria-label="Filter by status">
+                <option value="all">All statuses</option>
+                <option value="Routed to Sprinklr">Routed to Sprinklr</option>
+                <option value="Escalated for human review">Escalated for human review</option>
+              </select>
+              <select id="platform-filter" aria-label="Filter by platform">
+                <option value="all">All platforms</option>
+              </select>
+              <select id="category-filter" aria-label="Filter by category">
+                <option value="all">All categories</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Post</th>
+                  <th>Platform</th>
+                  <th>Category</th>
+                  <th>Status</th>
+                  <th>AI</th>
+                  <th>Confidence</th>
+                </tr>
+              </thead>
+              <tbody id="results-body">
+                <tr>
+                  <td colspan="6" class="empty-cell">Run triage to populate decisions.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <aside class="detail-panel" aria-label="Selected decision">
+          <div class="detail-heading">
+            <h2>Decision Detail</h2>
+            <span id="detail-status" class="pill review">Waiting</span>
+          </div>
+          <div id="detail-content" class="detail-content">
+            <p class="detail-empty">Select a row to inspect routing rationale and the matched response.</p>
+          </div>
+        </aside>
+      </section>
+
+    </main>
+
+    <!-- Help chatbot -->
+    <button id="help-toggle" class="help-toggle" type="button" hidden>
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.5"/><path d="M7.5 7.5a2.5 2.5 0 0 1 5 0c0 1.667-2.5 2.5-2.5 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="14" r="0.75" fill="currentColor"/></svg>
+      Help
+    </button>
+    <section id="help-panel" class="help-panel" aria-label="Help chatbot" hidden>
+      <div class="help-header">
+        <div>
+          <h2>Need help?</h2>
+          <p>Ask about post IDs, routing, responses, Groq, Tavily, or the Drive queue.</p>
+        </div>
+        <button id="help-close" class="btn-ghost btn-sm" type="button">Close</button>
+      </div>
+      <div id="help-messages" class="help-messages"></div>
+      <div class="help-prompts">
+        <button type="button" data-prompt="Why was the selected post routed this way?">Why routed?</button>
+        <button type="button" data-prompt="What can I say for the selected post?">What can I say?</button>
+        <button type="button" data-prompt="What does Groq reviewed mean?">Groq reviewed?</button>
+      </div>
+      <form id="help-form" class="help-form">
+        <input id="help-input" placeholder="Ask: why was post x_1013 routed?" />
+        <button type="submit" class="btn-primary">Ask</button>
+      </form>
+    </section>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>

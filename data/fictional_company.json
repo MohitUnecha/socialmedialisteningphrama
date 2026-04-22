@@ -1,0 +1,45 @@
+{
+  "company": {
+    "name": "Asteron BioTherapeutics",
+    "short_name": "Asteron",
+    "description": "A fictional oncology-focused biopharma company used only for this synthetic POC.",
+    "compliance_note": "All company, product, study, and resource details are fictional. This demo must not be used as medical, legal, regulatory, or pharmacovigilance guidance."
+  },
+  "product": {
+    "brand_name": "OncoRelief",
+    "generic_name": "orelzumab",
+    "status": "Fictional investigational oncology therapy for demo use",
+    "disease_area": "Lung Cancer",
+    "indication_context": "Adults with previously treated advanced non-small cell lung cancer in a fictional clinical program."
+  },
+  "clinical_results": {
+    "study_name": "LUMINA-3",
+    "phase": "Phase 3",
+    "population": "642 adults with previously treated advanced non-small cell lung cancer",
+    "fictional_results": [
+      "Median progression-free survival was 10.8 months with OncoRelief plus standard care versus 7.2 months with standard care alone.",
+      "Overall response rate was 41% with OncoRelief plus standard care versus 27% with standard care alone.",
+      "The most common reported adverse reactions in the fictional study were nausea, fatigue, headache, dizziness, and rash."
+    ],
+    "limitations": "Fictional results for workflow demonstration only. Do not use for real-world medical or promotional claims."
+  },
+  "resources": {
+    "clinical_results": "https://example.asteron.test/oncorelief/clinical-results",
+    "patient_support": "https://example.asteron.test/oncorelief/patient-support",
+    "financial_assistance": "https://example.asteron.test/oncorelief/financial-support",
+    "safety_information": "https://example.asteron.test/oncorelief/safety",
+    "adverse_event_reporting": "https://example.asteron.test/report-a-side-effect",
+    "medical_information": "https://example.asteron.test/medical-information"
+  },
+  "review_teams": {
+    "pharmacovigilance": "Safety intake team for possible adverse events or product quality complaints.",
+    "medical_information": "Medical information team for non-promotional scientific or clinical questions.",
+    "patient_support": "Support team for affordability, access, reimbursement, and caregiver resources.",
+    "mlr": "Medical, legal, and regulatory review for response approval."
+  },
+  "approved_context_lines": {
+    "clinical_results": "For general background, reviewers can point users to the fictional OncoRelief clinical results page when appropriate and MLR-approved.",
+    "safety": "For side effects or safety concerns, reviewers should prioritize healthcare professional contact and adverse event reporting.",
+    "support": "For access or affordability concerns, reviewers can point to the fictional Asteron patient support and financial assistance resources."
+  }
+}

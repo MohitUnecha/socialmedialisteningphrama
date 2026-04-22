@@ -1,0 +1,140 @@
+{
+  "affordability": {
+    "response": "We understand treatment costs can be challenging. Financial support resources may be available here: [financial support link].",
+    "pre_approved": true,
+    "owner": "medical-legal-regulatory",
+    "version": "2026.04"
+  },
+  "caregiver_support": {
+    "response": "Supporting a loved one through treatment can be overwhelming. Caregiver resources are available here: [caregiver resources link].",
+    "pre_approved": true,
+    "owner": "medical-legal-regulatory",
+    "version": "2026.04"
+  },
+  "physician_guidance": {
+    "response": "Treatment questions are best discussed with a healthcare professional who knows your situation. General information is available here: [patient information link].",
+    "pre_approved": true,
+    "owner": "medical-legal-regulatory",
+    "version": "2026.04"
+  },
+  "misinformation": {
+    "response": "We have not seen evidence supporting that claim. Please consult your healthcare professional and review current safety information here: [safety information link].",
+    "pre_approved": true,
+    "owner": "medical-legal-regulatory",
+    "version": "2026.04"
+  },
+  "positive_sentiment": {
+    "response": "Thank you so much for sharing your experience. Hearing from patients and caregivers like you matters deeply to us, and we are genuinely glad to hear your story.",
+    "pre_approved": true,
+    "owner": "medical-legal-regulatory",
+    "version": "2026.04"
+  },
+  "general_complaint": {
+    "response": "We are sorry to hear about this experience. Support resources may be available here: [support resources link].",
+    "pre_approved": true,
+    "owner": "medical-legal-regulatory",
+    "version": "2026.04"
+  },
+  "adherence_support": {
+    "response": "Staying on treatment can be difficult. Practical adherence support resources may be available here: [adherence support link].",
+    "pre_approved": true,
+    "owner": "medical-legal-regulatory",
+    "version": "2026.04"
+  },
+  "insurance_navigation": {
+    "response": "Insurance and coverage questions can be stressful. Coverage navigation resources may be available here: [insurance support link].",
+    "pre_approved": true,
+    "owner": "medical-legal-regulatory",
+    "version": "2026.04"
+  },
+  "access_support": {
+    "response": "Access challenges can delay care. Patient access support information may be available here: [access support link].",
+    "pre_approved": true,
+    "owner": "medical-legal-regulatory",
+    "version": "2026.04"
+  },
+  "emotional_support": {
+    "response": "Thank you for sharing what you are going through. Emotional support resources may be available here: [emotional support link].",
+    "pre_approved": true,
+    "owner": "medical-legal-regulatory",
+    "version": "2026.04"
+  },
+  "community_resources": {
+    "response": "Peer and community support can be helpful for many patients and caregivers. Community resources may be available here: [community resources link].",
+    "pre_approved": true,
+    "owner": "medical-legal-regulatory",
+    "version": "2026.04"
+  },
+  "treatment_failure": {
+    "response": "We are sorry to hear that treatment has been challenging. Please speak with your healthcare professional about your options. Additional patient support may be available here: [patient support link].",
+    "pre_approved": true,
+    "owner": "medical-legal-regulatory",
+    "version": "2026.04"
+  },
+  "end_of_life": {
+    "response": "Thank you for sharing something so personal. We are routing this for compassionate review by our patient support team before any response is provided.",
+    "pre_approved": false,
+    "owner": "medical-legal-regulatory",
+    "version": "2026.04"
+  },
+  "clinical_trial_inquiry": {
+    "response": "Questions about clinical trials are best discussed with a healthcare professional or through official trial registries. Information may be available here: [clinical trials link].",
+    "pre_approved": true,
+    "owner": "medical-legal-regulatory",
+    "version": "2026.04"
+  },
+  "competitor_mention": {
+    "response": "Thank you for sharing your experience. We are routing this for review before responding, as treatment comparisons require careful consideration.",
+    "pre_approved": false,
+    "owner": "medical-legal-regulatory",
+    "version": "2026.04"
+  },
+  "dark_humor": {
+    "response": "We appreciate you sharing your experience with such candor. If there is anything we can do to support you, resources may be available here: [patient support link].",
+    "pre_approved": false,
+    "owner": "medical-legal-regulatory",
+    "version": "2026.04"
+  },
+  "side_effect_management": {
+    "response": "Managing treatment side effects is important. Please discuss any ongoing symptoms with your healthcare professional. Support resources may be available here: [side effect management link].",
+    "pre_approved": true,
+    "owner": "medical-legal-regulatory",
+    "version": "2026.04"
+  },
+  "drug_interaction_inquiry": {
+    "response": "Drug interaction questions should always be directed to a pharmacist or healthcare professional who can review your full medication list. General information may be available here: [drug information link].",
+    "pre_approved": true,
+    "owner": "medical-legal-regulatory",
+    "version": "2026.04"
+  },
+  "mental_health_impact": {
+    "response": "A diagnosis and treatment journey can affect mental health as much as physical health. Mental health support resources may be available here: [mental health resources link].",
+    "pre_approved": true,
+    "owner": "medical-legal-regulatory",
+    "version": "2026.04"
+  },
+  "patient_advocacy": {
+    "response": "We value the work of patient advocacy organisations and the communities they support. For collaboration or policy inquiries, please visit: [advocacy contact link].",
+    "pre_approved": true,
+    "owner": "medical-legal-regulatory",
+    "version": "2026.04"
+  },
+  "media_press_inquiry": {
+    "response": "Thank you for your inquiry. Media and press questions are handled by our communications team. Please contact us through official press channels: [press contact link].",
+    "pre_approved": false,
+    "owner": "medical-legal-regulatory",
+    "version": "2026.04"
+  },
+  "safety_escalation": {
+    "response": "Thank you for raising this. We take safety concerns seriously and will route this for internal review. If urgent, contact a healthcare professional immediately.",
+    "pre_approved": false,
+    "owner": "medical-legal-regulatory",
+    "version": "2026.04"
+  },
+  "unknown": {
+    "response": "Thank you for sharing your question. We are routing this to the appropriate team for review before providing a response.",
+    "pre_approved": false,
+    "owner": "medical-legal-regulatory",
+    "version": "2026.04"
+  }
+}

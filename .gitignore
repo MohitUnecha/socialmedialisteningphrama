@@ -1,0 +1,15 @@
+.env
+__pycache__/
+*.py[cod]
+.DS_Store
+logs/*.log
+output/**/*.json
+!output/**/.gitkeep
+.google_sheet_state.json
+
+# Local personal workspace — not pushed to GitHub
+.claude/
+deliverables/
+deliverables copy/
+deliverables copy.zip
+tmp/
